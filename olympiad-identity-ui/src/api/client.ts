@@ -7,25 +7,25 @@ import axios, {
 
 import { ApiError, networkError, timeoutError, toApiError } from './errors'
 import { getAccessToken } from '../auth/tokenStorage'
-import {
-  COURSE_API_BASE_URL,
-  IDENTITY_API_BASE_URL,
-} from '../config/apiConfig'
+import { apiConfiguration, type ServiceEndpoint } from '../config/apiConfig'
 
 /**
  * Central HTTP layer.
  *
- * The application talks to two backend services that run on different origins:
- * the Identity Service (authentication, profile, authorities) and the Course
- * Service (courses). Both are stateless and expect the same bearer token, so a
- * single factory builds one Axios instance per service and every instance
- * applies the identical rules:
+ * The application talks to three backend services that run on different origins:
+ * the Identity Service (authentication, profile, authorities), the Course
+ * Service (courses) and the Student Service (student profiles, course
+ * catalogue, enrollments). All of them are stateless and expect the same
+ * bearer token, so a single factory builds one Axios instance per service and
+ * every instance applies the identical rules:
  *
  *  - the bearer token is only attached to requests that go to the origin of
  *    that instance, never to a third party,
  *  - public endpoints never carry a token,
  *  - every error body is normalised into one {@link ApiError},
- *  - a 401 on an authenticated request triggers the global session reset.
+ *  - a 401 on an authenticated request triggers the global session reset,
+ *  - a misconfigured endpoint fails with a readable configuration message
+ *    instead of contacting an unknown host.
  */
 
 const DEFAULT_TIMEOUT_MS = 15000
@@ -100,13 +100,14 @@ export interface ApiClientOptions {
  * Builds an Axios instance for one backend service.
  */
 export function createApiClient(
-  baseUrl: string,
+  endpoint: ServiceEndpoint,
   options: ApiClientOptions,
 ): AxiosInstance {
   const publicPaths = options.publicPaths ?? []
+  const baseUrl = endpoint.baseUrl
 
   const client: AxiosInstance = axios.create({
-    baseURL: baseUrl,
+    baseURL: `${baseUrl}${endpoint.pathPrefix}`,
     timeout: DEFAULT_TIMEOUT_MS,
     withCredentials: false,
     headers: {
@@ -116,6 +117,17 @@ export function createApiClient(
   })
 
   client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+    if (endpoint.configurationError) {
+      return Promise.reject(
+        new ApiError({
+          status: 0,
+          code: 'CONFIGURATION_ERROR',
+          isNetworkError: true,
+          message: endpoint.configurationError,
+        }),
+      )
+    }
+
     const token = getAccessToken()
     if (!token) {
       return config
@@ -173,10 +185,10 @@ export function createApiClient(
 }
 
 /** Base URL of the Identity Service. */
-export const API_BASE_URL: string = IDENTITY_API_BASE_URL
+export const API_BASE_URL: string = apiConfiguration.identity.baseUrl
 
 /** Client for the Identity Service (http://localhost:8080 by default). */
-export const apiClient: AxiosInstance = createApiClient(IDENTITY_API_BASE_URL, {
+export const apiClient: AxiosInstance = createApiClient(apiConfiguration.identity, {
   serviceName: 'Identity Service',
   publicPaths: PUBLIC_PATHS,
 })
@@ -186,8 +198,16 @@ export const apiClient: AxiosInstance = createApiClient(IDENTITY_API_BASE_URL, {
  * same bearer token as the Identity Service: both services validate the token
  * with the same signing key.
  */
-export const courseClient: AxiosInstance = createApiClient(COURSE_API_BASE_URL, {
+export const courseClient: AxiosInstance = createApiClient(apiConfiguration.course, {
   serviceName: 'Course Service',
+})
+
+/**
+ * Client for the Student Service (http://localhost:8082 by default). It owns
+ * the student profile, the student facing course catalogue and the enrollments.
+ */
+export const studentClient: AxiosInstance = createApiClient(apiConfiguration.student, {
+  serviceName: 'Student Service',
 })
 
 export type ApiRequestOptions = AxiosRequestConfig

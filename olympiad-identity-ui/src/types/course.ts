@@ -63,3 +63,46 @@ export function isCourseStatus(value: unknown): value is CourseStatus {
     (COURSE_STATUSES as readonly string[]).includes(value)
   )
 }
+
+/**
+ * `CourseSummaryResponse` - the projection the Student Service returns for the
+ * course catalogue (`com.olympiad.student.dto.CourseSummaryResponse`).
+ *
+ * It mirrors the Course Service `CourseResponse`, but the status is a plain
+ * string here, so the value is checked before it is treated as a known
+ * {@link CourseStatus}.
+ */
+export interface CatalogCourse {
+  id: string
+  code: string
+  title: string
+  description: string | null
+  subject: string
+  gradeLevel: string
+  status: string
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+/**
+ * `CoursePageResponse` - the page wrapper of the Student Service catalogue
+ * (`com.olympiad.student.dto.CoursePageResponse`).
+ *
+ * The field names differ from the Spring Data page of the Course Service, so
+ * the two responses are modelled separately.
+ */
+export interface CatalogPage {
+  content: CatalogCourse[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+/** Query parameters accepted by GET /api/courses of the Student Service. */
+export interface CatalogQuery {
+  subject?: string
+  page?: number
+  size?: number
+}
+

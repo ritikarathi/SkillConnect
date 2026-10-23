@@ -2,11 +2,19 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/useAuth'
-import { isAdmin } from '../auth/roles'
-import { PERMISSION_COURSE_READ } from '../auth/permissions'
+import { normalizeRole } from '../auth/roles'
+import { buildNavigation } from '../config/navigation'
 import { BrandLogo } from './BrandLogo'
 import { ThemeToggle } from './ThemeToggle'
 
+/**
+ * The primary navigation of the academy.
+ *
+ * The entries are built from the identity that the Identity Service reported
+ * for the signed-in account, so a student never sees the administration and an
+ * administrator never sees the student pages. The backend checks every
+ * protected route again.
+ */
 export function Navbar() {
   const { user, roles, hasPermission, logout } = useAuth()
   const navigate = useNavigate()
@@ -19,8 +27,7 @@ export function Navbar() {
     navigate('/login', { replace: true })
   }
 
-  const admin = isAdmin(roles)
-  const canReadCourses = hasPermission(PERMISSION_COURSE_READ)
+  const items = buildNavigation({ roles, hasPermission })
 
   return (
     <header className="navbar">
@@ -50,31 +57,29 @@ export function Navbar() {
           className={`navbar__nav${menuOpen ? ' navbar__nav--open' : ''}`}
           aria-label="Primary"
         >
-          <NavLink className="navbar__link" to="/dashboard" onClick={closeMenu}>
-            Dashboard
-          </NavLink>
-          <NavLink className="navbar__link" to="/profile" onClick={closeMenu}>
-            Profile
-          </NavLink>
-          {canReadCourses ? (
-            <NavLink className="navbar__link" to="/courses" onClick={closeMenu}>
-              Courses
-            </NavLink>
-          ) : null}
-          {admin ? (
+          {items.map((item) => (
             <NavLink
+              key={item.to}
               className="navbar__link"
-              to="/admin"
+              to={item.to}
+              end={item.end}
               onClick={closeMenu}
             >
-              Administration
+              {item.label}
             </NavLink>
-          ) : null}
+          ))}
 
           <div className="navbar__account">
             {user ? (
               <span className="navbar__user" title={user.email}>
-                {user.firstName} {user.lastName}
+                <span className="navbar__user-name">
+                  {user.firstName} {user.lastName}
+                </span>
+                {roles.length > 0 ? (
+                  <span className="navbar__user-role">
+                    {roles.map((role) => normalizeRole(role)).join(', ')}
+                  </span>
+                ) : null}
               </span>
             ) : null}
             <button

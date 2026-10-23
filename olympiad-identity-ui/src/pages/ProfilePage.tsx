@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Alert } from '../components/Alert'
+import { AccessCheckPanel } from '../components/AccessCheckPanel'
 import { useAuth } from '../auth/useAuth'
 import { normalizeRole } from '../auth/roles'
 import { splitAuthorities } from '../auth/permissions'
@@ -13,7 +14,7 @@ export function ProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [refreshed, setRefreshed] = useState(false)
 
-  const { permissions } = splitAuthorities(authorities)
+  const { permissions, roles: authorityRoles } = splitAuthorities(authorities)
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -108,6 +109,16 @@ export function ProfilePage() {
           <code>GET /api/auth/permissions</code> and are listed below. The
           profile does not contain the account status.
         </p>
+        {authorityRoles.length > 0 ? (
+          <p className="card__hint">
+            Roles reported as authorities:{' '}
+            {authorityRoles.map((role) => (
+              <span className="badge" key={role}>
+                ROLE_{role}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </section>
 
       <section className="card" aria-labelledby="profile-permissions-heading">
@@ -137,6 +148,8 @@ export function ProfilePage() {
           The Course Service authorizes every request on the server as well.
         </p>
       </section>
+
+      <AccessCheckPanel />
     </div>
   )
 }

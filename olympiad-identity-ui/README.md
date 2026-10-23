@@ -1,12 +1,19 @@
-# Olympiad Learning Academy - Identity Frontend
+# Olympiad Learning Academy - Frontend
 
-React + TypeScript frontend for the existing Spring Boot Identity Service.
+React + TypeScript frontend for the **Olympiad Learning Academy**. It talks to
+the three existing Spring Boot services of the academy:
 
-The frontend consumes the **existing** Identity Service API. No backend
-endpoint, DTO, role, token format, database object or migration was changed or
-invented. Everything below was verified against the backend source code in
-`D:\ws\identity-service` (and against the OpenAPI document that the service
-publishes at `http://localhost:8080/v3/api-docs` when it is running).
+| Service | Base URL | Responsibility |
+| --- | --- | --- |
+| Identity Service | `http://localhost:8080` | registration, login, JWT, roles and permissions |
+| Course Service | `http://localhost:8081` | courses and course management |
+| Student Service | `http://localhost:8082` | student profile, course catalogue, enrollments |
+| API Gateway | `http://localhost:8088` | routes the services by their API path |
+
+No backend endpoint, DTO, role, token format, database object or migration was
+changed or invented. Every request the frontend sends was read out of the
+backend source code; the verified contract is documented in
+[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 ---
 
@@ -17,6 +24,8 @@ publishes at `http://localhost:8080/v3/api-docs` when it is running).
 | Node.js | 20 or newer (verified with Node 24.14.1) |
 | npm | 10 or newer (verified with npm 11.10.0) |
 | Identity Service | running on `http://localhost:8080` |
+| Course Service | running on `http://localhost:8081` |
+| Student Service | running on `http://localhost:8082` |
 
 ## 2. Getting started
 
@@ -29,128 +38,149 @@ npm run dev
 
 The dev server starts on **http://localhost:5173**.
 
-Production build and preview:
-
-```bash
-npm run build     # tsc -b && vite build  -> dist/
-npm run preview   # serves the production build
-```
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | development server with hot reload |
+| `npm run build` | production build (`tsc -b && vite build` -> `dist/`) |
+| `npm run preview` | serves the production build |
+| `npm test` | single test run (Vitest) |
+| `npm run test:watch` | watch mode |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript only |
 
 ## 3. Environment configuration
 
-`.env.example` contains:
+`.env.example` contains the whole configuration:
 
-```
-VITE_API_BASE_URL=http://localhost:8080
+```env
+VITE_IDENTITY_API_URL=http://localhost:8080
+VITE_COURSE_API_URL=http://localhost:8081
+VITE_STUDENT_API_URL=http://localhost:8082
+VITE_API_GATEWAY_URL=http://localhost:8088
+VITE_USE_API_GATEWAY=false
 ```
 
-* The API base URL is read in `src/api/client.ts` from
-  `import.meta.env.VITE_API_BASE_URL` and falls back to
-  `http://localhost:8080` when the variable is missing.
-* `.env.local` and `.env.*.local` are ignored by git (see `.gitignore`), so no
-  endpoint or secret is ever committed.
-* No secret belongs in the frontend. The Identity Service is the only holder of
-  the JWT signing key.
+* Every URL is read in `src/config/apiConfig.ts` from `import.meta.env`. No
+  component contains a hard coded URL.
+* `VITE_API_BASE_URL` is the previous name of the Identity Service variable
+  and is still read as a fallback, so existing `.env.local` files keep working.
+* `.env.local` and `.env.*.local` are ignored by git, so no endpoint is ever
+  committed.
+* **Never** put a database credential, a JWT signing secret or any other
+  backend secret into a `VITE_*` variable: everything with that prefix is
+  shipped to the browser. The Identity Service is the only holder of the
+  signing key.
+
+### Gateway mode
+
+The API Gateway (`D:\ws\api-gateway`) runs on port 8088 and routes the
+services **by their API path**, without any prefix:
+
+| Gateway route | Target |
+| --- | --- |
+| `/api/auth/**` | Identity Service |
+| `/api/courses/**` | Course Service |
+| `/api/students/**` | Student Service |
+| `/api/enrollments/**` | Student Service |
+
+To use it, switch the flag and restart Vite:
+
+```env
+VITE_USE_API_GATEWAY=true
+```
+
+**Do not set a path prefix.** The frontend then requests
+`http://localhost:8088/api/auth/login`. A prefix is only needed for a gateway
+that mounts the services below an extra segment, and a prefix that repeats the
+API path of the service (`/api/auth` for the Identity Service) is rejected
+with a configuration error, because it would produce the invalid path
+`/api/auth/api/auth/login`.
+
+The gateway does not route `/api/admin/**` and `/api/rbac-test/**` yet, so the
+administration and the access check answer with HTTP 404 while the gateway is
+enabled. The application shows a banner with that information. The direct
+service URLs stay the default until the gateway covers every endpoint - see
+[docs/API_CONTRACT.md#75-the-api-gateway-does-not-route-every-endpoint](docs/API_CONTRACT.md#75-the-api-gateway-does-not-route-every-endpoint)
+for the two routes that are missing.
+
+Because `/api/courses/**` is served by the Course Service through the gateway,
+the catalogue response uses a different page wrapper there (`number` instead
+of `page`). `src/api/catalogApi.ts` normalises both wrappers, so the catalogue
+renders identically in both modes.
 
 ## 4. Project structure
 
 ```
 src/
   api/
-    client.ts        Axios instance, base URL, bearer token, error normalisation
-    authApi.ts       POST /api/auth/register, POST /api/auth/login, GET /api/auth/me
+    client.ts        Axios instances for the three services, bearer token,
+                     401 handling, error normalisation
+    authApi.ts       POST /api/auth/register|login, GET /api/auth/me|permissions
     adminApi.ts      GET /api/admin/users|roles|permissions
     rbacApi.ts       GET /api/rbac-test/users|permission-management
-    errors.ts        ApiError + mapping of the different backend error bodies
+    courseApi.ts     the Course Service (management view)
+    catalogApi.ts    the course catalogue of the Student Service
+    studentApi.ts    GET|POST|PUT /api/students/me
+    enrollmentApi.ts GET|POST|DELETE /api/enrollments
+    errors.ts        ApiError + mapping of every backend error body
   auth/
-    AuthContext.ts   context + types (AuthStatus, AuthContextValue)
-    AuthProvider.tsx provider: login, register, logout, session restore, 401 reset
+    AuthContext.ts   context + types
+    AuthProvider.tsx login, register, logout, session restore, 401 reset
     useAuth.ts       hook to read the context
-    ProtectedRoute.tsx  ProtectedRoute / PublicOnlyRoute / RequireRole
-    roles.ts         role name helpers (ROLE_ prefix handling)
+    ProtectedRoute.tsx   ProtectedRoute / PublicOnlyRoute / RequireRole /
+                         RequirePermission
+    PermissionGuard.tsx  PermissionGuard / RoleGuard (inline guards)
+    roles.ts         role helpers (ROLE_ prefix handling)
     tokenStorage.ts  the single place where the token is stored
-  components/       Navbar, AppLayout, FormField, PasswordField, Alert, LoadingScreen
-  pages/            LoginPage, RegisterPage, DashboardPage, ProfilePage, AdminPage,
-                    UnauthorizedPage, NotFoundPage
-  routes/           AppRoutes (React Router configuration)
-  styles/           design tokens, layout, components, pages
-  theme/            ThemeProvider, ThemeContext, themeStorage, useTheme
-  types/            auth.ts - TypeScript mirrors of the backend DTOs
-  validation/       Zod schemas that mirror the backend bean validation
-  test/             setup + shared test helpers
+  components/
+    layout/          AppLayout, Navbar, AuthLayout, Breadcrumbs
+    common/          Alert, FormField, PasswordField, EmptyState, Skeleton,
+                     StatCard, CourseCard, EnrollButton, LoadingScreen
+  config/
+    apiConfig.ts     base URLs, gateway mode, configuration validation
+    navigation.ts    the role driven navigation
+  features/          (the features live in pages/ and hooks/, see below)
+  hooks/             useAsyncResource, useStudentProfile, useMyEnrollments,
+                     useCatalog
+  pages/             one component per screen
+  routes/            AppRoutes (React Router configuration, lazy pages)
+  styles/            design tokens, layout, components, pages, academy
+  theme/             ThemeProvider, ThemeContext, themeStorage, useTheme
+  types/             TypeScript mirrors of the backend DTOs
+  utils/             enrollmentMessages
+  validation/        Zod schemas that mirror the backend bean validation
+  test/              setup, shared helpers and the fake Student Service
 ```
 
-## 5. Backend contract that this frontend uses
+## 5. Screens and the endpoints they use
 
-Discovered in `com.olympiad.identity.controller.*` and `com.olympiad.identity.dto.*`.
+| Screen | Route | Endpoints |
+| --- | --- | --- |
+| Login | `/login` | `POST /api/auth/login` |
+| Registration | `/register` | `POST /api/auth/register` |
+| Dashboard (dispatcher) | `/dashboard` | redirects to the dashboard of the roles |
+| Student dashboard | `/student/dashboard` | `GET /api/students/me`, `GET /api/enrollments/me`, `GET /api/courses` |
+| Faculty dashboard | `/faculty/dashboard` | `GET /api/auth/me`, `GET /api/auth/permissions` |
+| Admin dashboard | `/admin/dashboard` | `GET /api/admin/users`, `GET /api/courses` |
+| Parent dashboard | `/parent/dashboard` | `GET /api/auth/me` - reports that the backend has no parent capability |
+| Student profile | `/student/profile` | `GET|POST|PUT /api/students/me` |
+| Course catalogue | `/courses` | `GET /api/courses` (Student Service, `status=PUBLISHED`), `GET /api/enrollments/me` |
+| Course details | `/courses/:id` | `GET /api/courses/{id}` |
+| My Courses | `/student/courses` | `GET /api/enrollments/me`, `GET /api/courses` |
+| Enrollment action | - | `POST /api/enrollments`, `DELETE /api/enrollments/{id}` |
+| Course management | `/admin/courses` | `GET|POST|PUT|DELETE /api/courses` (Course Service) |
+| Administration | `/admin` | `GET /api/admin/users|roles|permissions` |
+| Account | `/profile` | `GET /api/auth/me`, `GET /api/auth/permissions` |
 
-| Method | Path | Auth | Request | Response |
-| --- | --- | --- | --- | --- |
-| POST | `/api/auth/register` | public | `RegisterRequest` | `201` + `AuthResponse` |
-| POST | `/api/auth/login` | public | `LoginRequest` | `200` + `AuthResponse` |
-| GET | `/api/auth/me` | bearer | - | `200` + `AuthResponse.UserProfile` |
-| GET | `/api/admin/users` | `USER_READ` | - | `200` + `UserResponse[]` |
-| GET | `/api/admin/roles` | `PERMISSION_MANAGE` | - | `200` + `RoleResponse[]` |
-| GET | `/api/admin/permissions` | `PERMISSION_MANAGE` | - | `200` + `PermissionResponse[]` |
-| GET | `/api/rbac-test/users` | `USER_READ` | - | `200` + `{message, resource}` |
-| GET | `/api/rbac-test/permission-management` | `PERMISSION_MANAGE` | - | `200` + `{message}` |
-
-DTOs (exact field names of the backend records):
-
-```jsonc
-// RegisterRequest
-{ "email": "string", "password": "string", "firstName": "string", "lastName": "string" }
-
-// LoginRequest
-{ "email": "string", "password": "string" }
-
-// AuthResponse
-{
-  "accessToken": "string",
-  "tokenType": "Bearer",
-  "expiresIn": 3600,              // seconds
-  "user": {
-    "id": "uuid",
-    "email": "string",
-    "firstName": "string",
-    "lastName": "string",
-    "roles": ["STUDENT"]
-  }
-}
-```
-
-`GET /api/auth/me` returns the `user` object of `AuthResponse`
-(`id`, `email`, `firstName`, `lastName`, `roles`). It does **not** contain the
-account status, the email verification flag or the permissions, so the frontend
-does not display them.
-
-**Registration returns a full `AuthResponse` including a valid `accessToken`.**
-The frontend therefore establishes the session directly after registration
-(`src/pages/RegisterPage.tsx`); if a future backend version stops returning a
-token, the page falls back to a success message and the login page.
-
-### Error bodies that the client understands
-
-`src/api/errors.ts` normalises all of these into one `ApiError`:
-
-| Shape | Source |
-| --- | --- |
-| `{ timestamp, status, message }` | `ApiExceptionHandler` / `ResponseStatusException` (409 conflict, 401 invalid credentials, 403 inactive account, 404 …) |
-| `{ error: "NOT_FOUND" \| "CONFLICT" \| "UNAUTHORIZED" \| "FORBIDDEN", message }` | `ApiExceptionHandler` |
-| `{ error: "VALIDATION_FAILED", fields: { "<field>": "<message>" } }` | `MethodArgumentNotValidException` (HTTP 400) |
-| `{ error: "UNAUTHORIZED", message }` | `JwtAuthenticationFilter` |
-| empty body | Spring Security entry point (401) / access denied handler (403) |
-
-Unknown or HTML bodies are replaced by a readable, non-leaking message. Stack
-traces, internal server details and credentials are never shown or logged.
+The full request and response bodies are documented in
+[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 ## 6. Authentication and token handling
 
 The backend is stateless (`SessionCreationPolicy.STATELESS`), CSRF is disabled
 and it returns the JWT in the JSON body. It sets **no cookie**, has **no
 refresh endpoint** and **no logout/revocation endpoint**. A cookie based design
-is therefore not possible without changing the backend, which is out of scope
-for this task.
+is therefore not possible without changing the backend, which is out of scope.
 
 Implemented strategy (all of it isolated in `src/auth/tokenStorage.ts`):
 
@@ -158,152 +188,199 @@ Implemented strategy (all of it isolated in `src/auth/tokenStorage.ts`):
 2. It is additionally mirrored into `sessionStorage` (key `ola.auth.session`)
    so that a page reload can restore the session. `sessionStorage` is scoped to
    the browser tab and is cleared when the tab is closed.
-3. Every request to the configured API origin receives
-   `Authorization: Bearer <token>`. Requests to a different origin never
-   receive the token (checked in the request interceptor of
-   `src/api/client.ts`).
+3. Every request to the origin of a service receives
+   `Authorization: Bearer <token>`. The public endpoints (`/api/auth/login`,
+   `/api/auth/register`) never carry a token, and a request to a different
+   origin never receives it.
 4. The expiry time comes from the backend (`expiresIn`), not from a decoded
    JWT. The frontend never decodes the token and never derives authorization
-   information from it. Roles and permissions are only taken from
-   `GET /api/auth/me`.
+   information from it. Roles come from `GET /api/auth/me`, permissions from
+   `GET /api/auth/permissions`.
 
 ### Limitations of this strategy
 
 * Any script running on the same origin can read `sessionStorage`. A successful
   XSS can exfiltrate the token until it expires (1 hour by default,
-  `security.jwt.expiration-ms`). Mitigation: strict CSP, HTTPS, short token
-  lifetime.
+  `security.jwt.expiration-ms`). **`sessionStorage` is not immune to XSS.**
+  Mitigation: strict CSP, HTTPS, short token lifetime.
 * Logging out only deletes the token from the browser. Because the backend is
   stateless and offers no revocation endpoint, **the token stays valid on the
-  server until it expires**. Revoking it would require a backend change
-  (token blacklist or server side session), which this task does not perform.
+  server until it expires**.
 * There is no refresh token. When the token expires, the API answers 401, the
   frontend clears the session and returns to the login page with a "session
   expired" notice.
+* There is no "remember me" option, because the backend offers no way to keep
+  a session alive beyond the lifetime of the token.
 
 ### Behaviour on HTTP status codes
 
 | Status | Frontend behaviour |
 | --- | --- |
 | 400 | Field errors are mapped onto the matching inputs, otherwise a readable message is shown. |
-| 401 on a request **with** a token | Session is cleared, the user is redirected to `/login`, the internal return path is preserved, the login page shows "your session has expired". No redirect loop: the redirect is performed by the route guard, not imperatively. |
+| 401 on a request **with** a token | Session is cleared, the user is redirected to `/login`, the internal return path is preserved, the login page shows "your session has expired". The redirect is performed by the route guard, not imperatively, so there is no loop. |
 | 401 on login/register | Only the error message is shown, the session is untouched. |
 | 403 | "Access denied" is displayed. The user stays signed in, the token is kept. |
+| 404 / 409 / 422 | A message that describes the situation in the words of the backend is shown. |
+| Network error / timeout | "Unable to reach the … Service at …" - the application does not crash. |
 
-## 7. Roles and RBAC
+## 7. Roles, permissions and the navigation
 
-* The database seeds the roles `STUDENT`, `TEACHER`, `ADMIN`
+* The database seeds the roles `STUDENT`, `TEACHER` and `ADMIN`
   (`V2__seed_initial_rbac.sql`) and the permissions `USER_READ`, `USER_CREATE`,
   `USER_UPDATE`, `USER_DELETE`, `ROLE_ASSIGN`, `PERMISSION_MANAGE`.
 * `AuthResponse.UserProfile.roles` contains the **raw role names without the
-  `ROLE_` prefix** (`ADMIN`, `TEACHER`, `STUDENT`). The `ROLE_` prefix only
-  exists inside the Spring Security authorities (`RbacAuthorityService`).
-  `src/auth/roles.ts` compares against `ADMIN` / `TEACHER` / `STUDENT` and
-  tolerates a prefixed variant.
-* The navigation shows **Administration** only when the profile contains
-  `ADMIN`. The dashboard shows the role list returned by the backend.
+  `ROLE_` prefix**. The prefix only exists inside the Spring Security
+  authorities (`RbacAuthorityService`).
+* The navigation is built from the reported identity
+  (`src/config/navigation.ts`):
+
+  | Account | Navigation |
+  | --- | --- |
+  | Student | Dashboard, My Profile, Course Catalogue, My Courses, Account |
+  | Teacher | Dashboard, Course Catalogue, Course Management (only with a course permission), Account |
+  | Admin | Dashboard, Course Catalogue, Course Management (only with a course permission), Administration, Account |
+
 * The frontend guards are a usability feature only. The Identity Service
   remains the component that enforces authorization for every protected API
-  (`@PreAuthorize("hasAuthority('USER_READ')")` and the JWT filter).
-* Note: the seed migrations do not create any `role_permissions` rows. Until an
-  administrator maps permissions to roles through the RBAC API, even an `ADMIN`
-  account receives HTTP 403 on the admin endpoints. The admin page renders the
-  "access denied" message in that case instead of failing silently.
+  (`@PreAuthorize(...)` and the JWT filter).
+* The seed migrations do not create any `role_permissions` rows. Until an
+  administrator maps permissions to roles through the RBAC API, even an
+  `ADMIN` account receives HTTP 403 on the admin endpoints and on the course
+  management. The pages render "access denied" in that case instead of failing
+  silently. See
+  [docs/API_CONTRACT.md#7-known-gaps-in-the-backend](docs/API_CONTRACT.md#7-known-gaps-in-the-backend).
 
-## 8. Routes
+### The dashboards
 
-| Route | Access |
-| --- | --- |
-| `/login` | public, redirects to `/dashboard` when already signed in |
-| `/register` | public, redirects to `/dashboard` when already signed in |
-| `/dashboard` | protected |
-| `/profile` | protected |
-| `/admin` | protected, additionally requires the `ADMIN` role |
-| `/unauthorized` | public (shows the access denied message) |
-| `*` | not found page |
+`/dashboard` opens the dashboard that matches the roles of the account:
 
-While the session is restored the guard renders a loading screen, so the user
-never sees a wrong redirect or a page flicker.
+| Role | Dashboard | Content |
+| --- | --- | --- |
+| `STUDENT` | `/student/dashboard` | profile summary, published course count, enrollments with their real status |
+| `TEACHER` | `/faculty/dashboard` | the account and an explicit "not available yet" for the teaching features, because no backend endpoint offers them |
+| `ADMIN` | `/admin/dashboard` | user count, published course count and the management links, each marked "not available" when the backend denies the request |
+| `PARENT` | `/parent/dashboard` | an explicit "not available": the backend has no parent role and no parent to student relationship |
 
-## 9. Theme (light / dark / system)
+Nothing on these pages is estimated. A number that the backend does not return
+is shown as "not available", never as a made up statistic.
 
-The interface supports three preferences: `light`, `dark` and `system`. The
-toggle in the navbar cycles through them.
+## 8. The student profile
 
-* The preference is stored in `localStorage` under the key `ola.theme`
-  (`src/theme/themeStorage.ts`). `localStorage` is used, not `sessionStorage`,
-  because the theme choice should survive the closing of the browser tab.
-* `system` follows the operating system setting via
-  `window.matchMedia('(prefers-color-scheme: dark)')` and updates live when the
-  OS theme changes while the application is open.
-* The resolved theme is written to `<html data-theme="...">` and to
-  `document.documentElement.style.colorScheme`, so the browser renders native
-  form controls and scrollbars in the matching colour.
-* All colours are CSS custom properties in `src/styles/index.css`. The dark
-  theme only redefines the tokens, so no component contains a hard coded colour
-  and there is no flash of the wrong theme while the app boots.
-* The preference contains no personal data and the theme is not related to the
-  authentication state. Signing out does not change it.
+* The profile is read from `GET /api/students/me` and written with
+  `PUT /api/students/me`.
+* The identity of the profile is **never** part of a request. The Student
+  Service derives it from the validated JWT (`userId` claim), so the browser
+  can neither read nor change the profile of another student.
+* The form only contains `fullName`, `grade`, `schoolName` and `phone`. The
+  protected fields (`id`, `identityUserId`, `createdAt`, `updatedAt`) are
+  displayed read only and are never sent.
+* `fullName` is required, the other fields are optional. The length limits
+  mirror the bean validation of the backend.
+* When the backend answers 404 (no profile yet), the page offers a creation
+  flow (`POST /api/students/me`). A second attempt is rejected by the backend
+  with HTTP 409; the frontend never creates a duplicate on its own.
 
-## 10. CORS
+## 9. The course catalogue and the enrollment
 
-The backend now carries a CORS configuration (added on request): a
-`CorsConfigurationSource` bean in
-`com.olympiad.identity.config.CorsConfig` for `/api/**` plus
-`.cors(cors -> cors.configurationSource(corsConfigurationSource))` in the
-existing filter chain. The JWT filter, the authorization rules, the RBAC
-checks, the schema and the migrations are unchanged.
+* The catalogue is read from `GET /api/courses` of the **Student Service**.
+  That endpoint applies the publication rule of the backend
+  (`CourseCatalogService.DEFAULT_STATUS = "PUBLISHED"`), so the frontend does
+  not send a status filter and does not decide itself what a student may see.
+  A `DRAFT` course is therefore never part of the catalogue.
+* The **Course Service** view (`/admin/courses`) shows every status and
+  offers the create, change and delete actions. It requires the authorities
+  `COURSE_READ`, `COURSE_CREATE`, `COURSE_UPDATE` and `COURSE_DELETE`.
+* The search field narrows the courses of the current page; the backend only
+  filters by subject, so the subject filter is the one that is sent to it.
+* The enroll action sends `POST /api/enrollments` with the course id only.
+  The student identity comes from the token. A double click is prevented, the
+  button shows a pending state and the response updates the card.
+* The business rules of the backend are surfaced as readable messages:
 
-Allowed origins are configurable without a code change:
+  | Situation | Status | Message in the interface |
+  | --- | --- | --- |
+  | Duplicate enrollment | 409 | "You are already enrolled in this course." |
+  | Course not open for enrollment | 422 | "This course is not currently open for enrollment." |
+  | Unknown course | 404 | "This course does not exist (any more)." |
+  | Student Service unavailable | 503 | "The Student Service is currently unavailable…" |
 
-```yaml
-app:
-  cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
-```
+* A failed request never produces a success message: the card keeps its
+  previous state and the error is shown next to the button.
+* **My Courses** (`/student/courses`) lists the enrollments of the signed-in
+  student only (`GET /api/enrollments/me`). The course titles are resolved
+  with a single catalogue request, so the page does not produce one request
+  per enrollment. Cancelled enrollments are listed separately and can be
+  re-activated with a new enrollment.
 
-Details, the verified request/response matrix and the frontend-only Vite proxy
-alternative: [`docs/CORS.md`](docs/CORS.md).
+## 10. Accessibility and responsive design
+
+* Every input has a real `<label>`; the validation message is connected with
+  `aria-describedby` and `aria-invalid`.
+* The focus ring is visible everywhere (`:focus-visible`), the colour contrast
+  of both themes was chosen for the WCAG AA level.
+* The navigation collapses into a toggle button below 760 px, the dashboard
+  uses a responsive card grid and the tables scroll horizontally.
+* Loading states are announced with `role="status"` / `aria-live="polite"`,
+  errors use `role="alert"` through the alert component.
+* The theme (light / dark / system) is stored in `localStorage` under
+  `ola.theme` and is independent of the session.
 
 ## 11. Tests
 
 ```bash
-npm run test        # single run
-npm run test:watch  # watch mode
+npm test        # single run
+npm run test:watch
 ```
 
 Vitest + React Testing Library. All HTTP traffic is mocked, no database and no
 running backend is required.
 
-Covered scenarios:
-
-1. Login page renders - `src/pages/__tests__/LoginPage.test.tsx`
-2. Registration page renders - `src/pages/__tests__/RegisterPage.test.tsx`
-3. Required field validation - both page suites
-4. Password confirmation validation - `RegisterPage.test.tsx`
-5. Successful login stores the authentication state - `LoginPage.test.tsx`
-6. Invalid login shows a useful error - `LoginPage.test.tsx`
-7. Protected routes redirect unauthenticated users - `src/auth/__tests__/ProtectedRoute.test.tsx`
-8. Authenticated users can open the dashboard - `ProtectedRoute.test.tsx`
-9. Logout clears the authentication state - `ProtectedRoute.test.tsx`
-10. HTTP 401 resets the session - `ProtectedRoute.test.tsx` and `src/api/__tests__/client.test.ts`
-11. HTTP 403 shows access denied without logging out - `src/pages/__tests__/AdminPage.test.tsx` and `client.test.ts`
-12. Role aware navigation reflects the real roles - `src/components/__tests__/Navbar.test.tsx`
-13. The API client sends the bearer token - `client.test.ts`
-14. Theme preference is stored, restored and applied - `src/theme/__tests__/theme.test.tsx`
+| Suite | Covers |
+| --- | --- |
+| `src/api/__tests__/client.test.ts` | bearer token, public endpoints, error normalisation, 401 reset, network failure |
+| `src/api/__tests__/studentApi.test.ts` | the exact paths, verbs and bodies of the Student Service endpoints |
+| `src/auth/__tests__/ProtectedRoute.test.tsx` | unauthenticated redirect, session restore, logout, 401 reset |
+| `src/auth/__tests__/authorities.test.tsx` | authorities of the signed-in account, failed authority load |
+| `src/components/__tests__/Navbar.test.tsx` | role aware navigation, no fabricated student or admin entries |
+| `src/config/__tests__/navigation.test.ts` | the navigation and the dashboard of every role |
+| `src/pages/__tests__/LoginPage.test.tsx` | valid login, invalid login, validation, show/hide password |
+| `src/pages/__tests__/RegisterPage.test.tsx` | registration validation, duplicate email, backend field errors |
+| `src/pages/__tests__/Dashboards.test.tsx` | the four dashboards, no fabricated statistics |
+| `src/pages/__tests__/StudentProfilePage.test.tsx` | load, update, creation flow, errors, no protected fields in the request |
+| `src/pages/__tests__/CourseCataloguePage.test.tsx` | published courses, empty state, error state, no enrollment for a draft |
+| `src/pages/__tests__/Enrollment.test.tsx` | successful enrollment, 409, 422, 503, double submission |
+| `src/pages/__tests__/MyCoursesPage.test.tsx` | the enrollments of the signed-in student, cancelled enrollments, no data leak between accounts |
+| `src/pages/__tests__/CourseManagementPage.test.tsx` | the course list and the permission driven actions |
+| `src/pages/__tests__/CourseFormPage.test.tsx` | the create and update request of the Course Service |
+| `src/pages/__tests__/AdminPage.test.tsx` | the admin panels and the 403 handling |
+| `src/theme/__tests__/theme.test.tsx` | the theme preference |
 
 ## 12. Manual integration test
 
-See [`docs/MANUAL_INTEGRATION_TEST.md`](docs/MANUAL_INTEGRATION_TEST.md).
+See [`docs/MANUAL_INTEGRATION_TEST.md`](docs/MANUAL_INTEGRATION_TEST.md) for the
+Identity Service and
+[`docs/MANUAL_INTEGRATION_TEST_ACADEMY.md`](docs/MANUAL_INTEGRATION_TEST_ACADEMY.md)
+for the Course and the Student Service.
 
-## 13. Troubleshooting
+## 13. CORS
+
+The Identity Service carries a CORS configuration. The Course and the Student
+Service have to allow the origin of the frontend as well - otherwise the
+browser blocks the request before it reaches the backend. Details, the
+verified request/response matrix and the Vite dev proxy alternative:
+[`docs/CORS.md`](docs/CORS.md).
+
+## 14. Troubleshooting
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| `Network Error` in the console, no request in the backend log | Backend not running or wrong port | Start the Identity Service, check `VITE_API_BASE_URL` |
-| `Access to XMLHttpRequest at 'http://localhost:8080/api/auth/login' from origin 'http://localhost:5173' has been blocked by CORS policy` | The backend does not allow this origin (check `app.cors.allowed-origins` / `CORS_ALLOWED_ORIGINS` and restart the backend) | Add the exact origin the browser shows, see `docs/CORS.md` |
-| `401` on `/api/auth/me` after a reload | The stored token expired or was signed with another secret | Sign in again; the frontend clears the session automatically |
-| `403` on `/api/admin/**` | The role does not own `USER_READ` / `PERMISSION_MANAGE` | Assign the permission to the role with the RBAC API; the frontend keeps the session |
+| "Unable to reach the Student Service at …" | The Student Service is not running or the port is wrong | Start it, check `VITE_STUDENT_API_URL` |
+| The catalogue is empty or the page shows HTTP 502 | The Course Service requires `COURSE_READ`, which no seeded role owns | Assign the permission (see the gap list in `docs/API_CONTRACT.md`) or configure a service token in the Student Service |
+| `403` on `/admin/**` or `/admin/courses` | The role does not own `USER_READ` / `PERMISSION_MANAGE` / `COURSE_*` | Assign the permission with the RBAC API; the frontend keeps the session |
 | `400` with `VALIDATION_FAILED` | The request did not match the bean validation | The field errors are shown next to the inputs |
 | `409` on register | The email is already registered | The message of the backend is displayed |
-| Empty page, no errors | `VITE_API_BASE_URL` missing | Create `.env.local` from `.env.example` and restart Vite |
+| `409` on an enrollment | The student is already enrolled in the course | The message of the backend is displayed |
+| `422` on an enrollment | The course is not published | "This course is not currently open for enrollment." |
+| Empty page, no errors | A `VITE_*` variable is missing | Create `.env.local` from `.env.example` and restart Vite |
+| The banner shows a configuration error | A gateway prefix repeats the API path of the service | Remove `VITE_GATEWAY_*_PATH` or set `VITE_USE_API_GATEWAY=false` |
+| The banner says "Gateway mode is enabled" | The gateway does not route `/api/admin/**` and `/api/rbac-test/**` | Add the two missing routes (see `docs/API_CONTRACT.md`) or use the direct service URLs |

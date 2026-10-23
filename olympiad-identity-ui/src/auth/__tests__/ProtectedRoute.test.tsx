@@ -42,7 +42,10 @@ describe('ProtectedRoute', () => {
     expect(
       await screen.findByRole('heading', { name: /welcome back/i }),
     ).toBeInTheDocument()
-    expect(screen.getByText(TEST_PROFILE.email)).toBeInTheDocument()
+    expect(screen.getByText(/student dashboard/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(`${TEST_PROFILE.firstName} ${TEST_PROFILE.lastName}`),
+    ).toBeInTheDocument()
   })
 
   it('does not redirect while the session is being restored', async () => {

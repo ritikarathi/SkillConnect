@@ -17,9 +17,9 @@ describe('authorities of the signed-in account', () => {
   it('loads the authorities from the identity service after a page reload', async () => {
     seedSession()
     const api = createFakeAuthApi()
-    renderApp({ api, route: '/dashboard' })
+    renderApp({ api, route: '/profile' })
 
-    await screen.findByRole('heading', { name: /welcome back/i })
+    await screen.findByRole('heading', { name: /your account/i })
 
     await waitFor(() => {
       expect(api.permissions).toHaveBeenCalledTimes(1)
@@ -69,9 +69,9 @@ describe('authorities of the signed-in account', () => {
         })
       }),
     })
-    renderApp({ api, route: '/dashboard' })
+    renderApp({ api, route: '/profile' })
 
-    await screen.findByRole('heading', { name: /welcome back/i })
+    await screen.findByRole('heading', { name: /your account/i })
 
     expect(getAccessToken()).toBe(TEST_TOKEN)
     expect(

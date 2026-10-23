@@ -53,6 +53,22 @@ export class ApiError extends Error {
     return this.status === 409
   }
 
+  /**
+   * True for HTTP 422. The Student Service answers with 422 when a course
+   * exists but is not open for enrollment (for example a DRAFT course).
+   */
+  get isUnprocessable(): boolean {
+    return this.status === 422
+  }
+
+  get isNotFound(): boolean {
+    return this.status === 404
+  }
+
+  get isServiceUnavailable(): boolean {
+    return this.status === 503
+  }
+
   get isValidationError(): boolean {
     return this.status === 400 && Object.keys(this.fieldErrors).length > 0
   }
@@ -64,6 +80,7 @@ const STATUS_FALLBACK_MESSAGES: Record<number, string> = {
   403: 'You do not have permission to perform this action.',
   404: 'The requested resource was not found.',
   409: 'The request conflicts with the current state of the resource.',
+  422: 'This course is not currently open for enrollment.',
   500: 'The backend service returned an unexpected error.',
   502: 'The backend service is unreachable or returned an invalid response.',
   503: 'The backend service is currently unavailable.',

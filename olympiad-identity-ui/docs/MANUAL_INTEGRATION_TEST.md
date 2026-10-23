@@ -3,6 +3,9 @@
 The checklist below exercises the frontend against the **existing** Identity
 Service. Use the existing test accounts and do not change database data.
 
+The Course Service and the Student Service are covered by
+[`MANUAL_INTEGRATION_TEST_ACADEMY.md`](MANUAL_INTEGRATION_TEST_ACADEMY.md).
+
 ## 0. Prerequisites
 
 * PostgreSQL is running and the `olympiad_identity` database exists.
@@ -42,8 +45,8 @@ Open `http://localhost:5173`. The application must redirect to
 5. Fill in a valid first name, last name, email (for example
    `test.learner@example.com`) and password and submit.
 6. Expected: `POST /api/auth/register` returns **201**, the backend creates the
-   user with the role `STUDENT`, and the frontend opens the dashboard with the
-   name of the new account.
+   user with the role `STUDENT`, and the frontend opens the student dashboard
+   (`/student/dashboard`) with the name of the new account.
 7. Repeat the registration with the same email: the backend answers **409**
    and the frontend shows "An account with this email already exists".
 8. Optional: delete the test user afterwards in the database if the task
@@ -65,14 +68,14 @@ Open `http://localhost:5173`. The application must redirect to
 
 ## 5. Verify that the current user is loaded
 
-1. The dashboard shows the first name, last name and the email of the account.
+1. The dashboard shows the first name and the last name of the account and the
+   email on the account page (`/profile`).
 2. The role list shows `STUDENT`.
 3. `GET /api/auth/me` appears exactly once in the network tab per page load
    (no repeated calls while navigating).
 4. `GET /api/auth/me` carries the header `Authorization: Bearer <token>`.
 5. The profile page shows the same data and the "Refresh profile" button
    re-requests the profile.
-
 ## 6. Open a protected route while logged out
 
 1. Log out, then open `http://localhost:5173/dashboard` directly.
@@ -103,7 +106,7 @@ Open `http://localhost:5173`. The application must redirect to
    the existing admin API or an existing test account, do not edit the seed
    data).
 2. Expected: the navigation bar contains **Administration** in addition to
-   Dashboard and Profile. A `STUDENT` or `TEACHER` account does not see it.
+   Dashboard and Account. A `STUDENT` or `TEACHER` account does not see it.
 3. Open the administration page:
    * `GET /api/admin/users` requires the authority `USER_READ`.
    * `GET /api/admin/roles` and `GET /api/admin/permissions` require
@@ -112,7 +115,7 @@ Open `http://localhost:5173`. The application must redirect to
    the page shows "Access denied" while the session stays active. The seed
    migrations do not map permissions to roles, so this is the expected result
    until an administrator assigns them.
-5. Use the "Backend access check" on the dashboard: it calls
+5. Use the "Backend access check" on the account page (`/profile`): it calls
    `GET /api/rbac-test/users` and `GET /api/rbac-test/permission-management`
    and shows "Access granted" or "Access denied" per endpoint.
 6. Open `http://localhost:5173/admin` as a `STUDENT`: the frontend shows the

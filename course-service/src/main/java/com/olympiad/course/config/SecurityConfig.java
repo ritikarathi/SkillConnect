@@ -6,22 +6,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
-    private final CorsConfigurationSource corsConfigurationSource;
-
-    public SecurityConfig(
-            CorsConfigurationSource corsConfigurationSource) {
-
-        this.corsConfigurationSource = corsConfigurationSource;
-    }
 
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter(
@@ -30,8 +22,8 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter =
                 new JwtAuthenticationConverter();
 
-        // Use current authorities retrieved from Identity Service,
-        // instead of reading roles directly from the JWT.
+        // Resolve current authorities using the existing
+        // CurrentAuthoritiesConverter implementation.
         converter.setJwtGrantedAuthoritiesConverter(
                 currentAuthoritiesConverter);
 
@@ -45,9 +37,10 @@ public class SecurityConfig {
             throws Exception {
 
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource))
+            // CORS is handled centrally by the API Gateway.
+            .cors(AbstractHttpConfigurer::disable)
 
-            .csrf(csrf -> csrf.disable())
+            .csrf(AbstractHttpConfigurer::disable)
 
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
@@ -56,6 +49,7 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
                 // Public API documentation
                 .requestMatchers(
                     "/swagger-ui/**",
@@ -84,6 +78,7 @@ public class SecurityConfig {
                     "/api/courses/**"
                 ).hasAuthority("COURSE_UPDATE")
 
+                // Partially update courses
                 .requestMatchers(
                     HttpMethod.PATCH,
                     "/api/courses",
@@ -97,10 +92,11 @@ public class SecurityConfig {
                     "/api/courses/**"
                 ).hasAuthority("COURSE_DELETE")
 
-                // Protect all other endpoints by default
+                // All remaining endpoints require authentication.
                 .anyRequest().authenticated()
             )
 
+            // Preserve JWT resource-server authentication.
             .oauth2ResourceServer(oauth2 ->
                 oauth2.jwt(jwt ->
                     jwt.jwtAuthenticationConverter(

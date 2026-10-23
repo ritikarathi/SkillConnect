@@ -81,7 +81,7 @@ describe('CourseFormPage', () => {
     const api = createFakeAuthApi({
       permissions: vi.fn(async () => COURSE_MANAGER_AUTHORITIES),
     })
-    renderApp({ api, route: '/courses/new' })
+    renderApp({ api, route: '/admin/courses/new' })
 
     const user = userEvent.setup()
     await screen.findByRole('heading', { name: /new course/i })
@@ -113,7 +113,7 @@ describe('CourseFormPage', () => {
     const api = createFakeAuthApi({
       permissions: vi.fn(async () => COURSE_MANAGER_AUTHORITIES),
     })
-    renderApp({ api, route: '/courses/new' })
+    renderApp({ api, route: '/admin/courses/new' })
 
     const user = userEvent.setup()
     await screen.findByRole('heading', { name: /new course/i })
@@ -154,7 +154,7 @@ describe('CourseFormPage', () => {
     const api = createFakeAuthApi({
       permissions: vi.fn(async () => COURSE_MANAGER_AUTHORITIES),
     })
-    renderApp({ api, route: '/courses/new' })
+    renderApp({ api, route: '/admin/courses/new' })
 
     const user = userEvent.setup()
     await screen.findByRole('heading', { name: /new course/i })
@@ -177,7 +177,7 @@ describe('CourseFormPage', () => {
     const api = createFakeAuthApi({
       permissions: vi.fn(async () => COURSE_MANAGER_AUTHORITIES),
     })
-    renderApp({ api, route: `/courses/${COURSE.id}/edit` })
+    renderApp({ api, route: `/admin/courses/${COURSE.id}/edit` })
 
     await screen.findByRole('heading', { name: /edit course/i })
 
@@ -201,7 +201,7 @@ describe('CourseFormPage', () => {
     const api = createFakeAuthApi({
       permissions: vi.fn(async () => COURSE_MANAGER_AUTHORITIES),
     })
-    renderApp({ api, route: `/courses/${COURSE.id}/edit` })
+    renderApp({ api, route: `/admin/courses/${COURSE.id}/edit` })
 
     const user = userEvent.setup()
     await screen.findByRole('heading', { name: /edit course/i })

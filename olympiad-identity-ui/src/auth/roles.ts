@@ -15,7 +15,20 @@ export const ROLE_ADMIN = 'ADMIN'
 export const ROLE_TEACHER = 'TEACHER'
 export const ROLE_STUDENT = 'STUDENT'
 
-export const KNOWN_ROLES = [ROLE_ADMIN, ROLE_TEACHER, ROLE_STUDENT] as const
+/**
+ * The Identity Service seeds only `STUDENT`, `TEACHER` and `ADMIN`
+ * (V2__seed_initial_rbac.sql). There is no parent role and no parent to
+ * student relationship in the backend, so a parent dashboard can only report
+ * that the capability does not exist yet.
+ */
+export const ROLE_PARENT = 'PARENT'
+
+export const KNOWN_ROLES = [
+  ROLE_ADMIN,
+  ROLE_TEACHER,
+  ROLE_STUDENT,
+  ROLE_PARENT,
+] as const
 
 export type KnownRole = (typeof KNOWN_ROLES)[number]
 
@@ -36,4 +49,17 @@ export function hasRole(
 
 export function isAdmin(roles: readonly string[] | undefined | null): boolean {
   return hasRole(roles, ROLE_ADMIN)
+}
+
+export function isStudent(roles: readonly string[] | undefined | null): boolean {
+  return hasRole(roles, ROLE_STUDENT)
+}
+
+/** The teaching staff role of the Identity Service. */
+export function isTeacher(roles: readonly string[] | undefined | null): boolean {
+  return hasRole(roles, ROLE_TEACHER)
+}
+
+export function isParent(roles: readonly string[] | undefined | null): boolean {
+  return hasRole(roles, ROLE_PARENT)
 }

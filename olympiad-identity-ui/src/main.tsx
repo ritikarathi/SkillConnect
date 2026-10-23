@@ -5,6 +5,7 @@ import './styles/index.css'
 import './styles/layout.css'
 import './styles/components.css'
 import './styles/pages.css'
+import './styles/academy.css'
 import App from './App.tsx'
 import { ThemeProvider } from './theme/ThemeProvider'
 

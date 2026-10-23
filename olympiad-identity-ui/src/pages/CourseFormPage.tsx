@@ -94,11 +94,11 @@ export function CourseFormPage({ mode }: { mode: 'create' | 'edit' }) {
     try {
       if (mode === 'edit' && id) {
         await courseApi.update(id, payload)
-        navigate(`/courses/${id}`, { replace: true })
+        navigate(`/admin/courses/${id}`, { replace: true })
         return
       }
       const created = await courseApi.create(payload)
-      navigate(`/courses/${created.id}`, { replace: true })
+      navigate(`/admin/courses/${created.id}`, { replace: true })
     } catch (error) {
       if (error instanceof ApiError) {
         const fieldNames = Object.keys(error.fieldErrors)
@@ -130,7 +130,7 @@ export function CourseFormPage({ mode }: { mode: 'create' | 'edit' }) {
           </h1>
         </div>
         <div className="card__actions">
-          <Link className="button button--ghost" to={isEdit && id ? `/courses/${id}` : '/courses'}>
+          <Link className="button button--ghost" to={isEdit && id ? `/admin/courses/${id}` : '/admin/courses'}>
             Cancel
           </Link>
         </div>
