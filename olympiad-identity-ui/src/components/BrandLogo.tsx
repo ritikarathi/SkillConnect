@@ -9,7 +9,7 @@ interface BrandLogoProps {
 }
 
 /**
- * Olympiad Learning Academy mark: a graduation cap on a rounded gradient
+ * SkillConnect mark: a graduation cap on a rounded gradient
  * tile. The gradient is defined inline so the logo keeps its own colours in
  * both the light and the dark theme.
  */
@@ -42,9 +42,9 @@ export function BrandLogo({
             y2="46"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#3B6BFF" />
-            <stop offset="0.55" stopColor="#5B4BE8" />
-            <stop offset="1" stopColor="#8B3FD1" />
+            <stop stopColor="#277A66" />
+            <stop offset="0.55" stopColor="#388C76" />
+            <stop offset="1" stopColor="#73A66F" />
           </linearGradient>
         </defs>
 

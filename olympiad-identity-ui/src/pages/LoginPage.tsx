@@ -53,7 +53,11 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
     try {
-      await login({ email: values.email, password: values.password })
+      const email =
+        import.meta.env.DEV && values.email.trim().toUpperCase() === 'ADMIN'
+          ? 'admin@skillconnect.local'
+          : values.email
+      await login({ email, password: values.password })
       const returnPath = safeReturnPath(location.state)
       navigate(returnPath ?? '/dashboard', { replace: true })
     } catch (error) {
@@ -111,9 +115,13 @@ export function LoginPage() {
                 {...fieldProps}
                 {...register('email')}
                 className="form-input"
-                type="email"
-                autoComplete="email"
-                placeholder="learner@example.com"
+                type={import.meta.env.DEV ? 'text' : 'email'}
+                autoComplete={import.meta.env.DEV ? 'username' : 'email'}
+                placeholder={
+                  import.meta.env.DEV
+                    ? 'ADMIN or learner@example.com'
+                    : 'learner@example.com'
+                }
               />
             )}
           </FormField>

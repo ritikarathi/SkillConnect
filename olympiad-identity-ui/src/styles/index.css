@@ -5,7 +5,7 @@
     monospace;
 
   /* Light theme */
-  --color-bg: #f4f6fb;
+  --color-bg: #f5f7f4;
   --color-surface: #ffffff;
   --color-surface-muted: #f8fafc;
   --color-border: #dfe4ee;
@@ -13,11 +13,11 @@
   --color-text: #1f2733;
   --color-text-muted: #5a6577;
   --color-heading: #131a26;
-  --color-primary: #2f5bea;
-  --color-primary-strong: #1f43bd;
-  --color-primary-soft: #eaefff;
-  --color-primary-solid: #2f5bea;
-  --color-primary-solid-hover: #1f43bd;
+  --color-primary: #277a66;
+  --color-primary-strong: #1d5f51;
+  --color-primary-soft: #e5f2ed;
+  --color-primary-solid: #277a66;
+  --color-primary-solid-hover: #1d5f51;
   --color-primary-contrast: #ffffff;
   --color-danger: #c02b2b;
   --color-danger-soft: #fdecec;
@@ -44,8 +44,8 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --brand-gradient: linear-gradient(150deg, #3b6bff 0%, #5b4be8 55%, #8b3fd1 100%);
-  --panel-gradient: linear-gradient(150deg, #2f5bea 0%, #6b4ef0 55%, #1f43bd 100%);
+  --brand-gradient: linear-gradient(150deg, #277a66 0%, #388c76 55%, #73a66f 100%);
+  --panel-gradient: linear-gradient(150deg, #1c5f51 0%, #277a66 55%, #7eaa76 100%);
 
   font-family: var(--font-sans);
   font-size: 16px;

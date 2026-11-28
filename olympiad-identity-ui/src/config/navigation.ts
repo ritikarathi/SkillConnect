@@ -60,7 +60,7 @@ export function buildNavigation({
   }
 
   if (canManageCourses) {
-    items.push({ label: 'Course Management', to: '/admin/courses' })
+    items.push({ label: 'Admin Panel', to: '/admin/courses' })
   }
 
   if (isAdmin(roles)) {

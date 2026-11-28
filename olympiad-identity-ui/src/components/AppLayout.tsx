@@ -35,7 +35,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <footer className="app-footer">
-        <p>Olympiad Learning Academy &middot; Identity, Course and Student Services</p>
+        <p>SkillConnect &middot; Learn something new every day</p>
       </footer>
     </div>
   )

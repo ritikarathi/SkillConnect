@@ -34,7 +34,7 @@ export function Navbar() {
       <div className="navbar__inner">
         <Link className="navbar__brand" to="/dashboard">
           <BrandLogo size={36} />
-          <span className="navbar__brand-text">Olympiad Learning Academy</span>
+          <span className="navbar__brand-text">SkillConnect</span>
         </Link>
 
         <button

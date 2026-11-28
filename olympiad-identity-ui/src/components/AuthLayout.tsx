@@ -27,7 +27,7 @@ export function AuthLayout({
           <div className="auth-layout__brand">
             <BrandLogo size={44} />
             <span className="auth-layout__brand-name">
-              Olympiad Learning Academy
+              SkillConnect
             </span>
           </div>
           <h1 className="auth-layout__headline">{headline}</h1>
@@ -40,7 +40,7 @@ export function AuthLayout({
           <div className="auth-card__brand">
             <BrandLogo size={32} />
             <span className="auth-card__brand-name">
-              Olympiad Learning Academy
+              SkillConnect
             </span>
           </div>
           <ThemeToggle />

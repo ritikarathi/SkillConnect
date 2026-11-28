@@ -54,14 +54,14 @@ export function CourseManagementPage() {
       <Breadcrumbs
         items={[
           { label: 'Dashboard', to: '/dashboard' },
-          { label: 'Course Management' },
+          { label: 'Admin Panel' },
         ]}
       />
 
       <header className="page__header">
         <div>
-          <p className="page__eyebrow">Course Service</p>
-          <h1 className="page__title">Courses</h1>
+          <p className="page__eyebrow">Admin Panel</p>
+          <h1 className="page__title">Manage courses</h1>
         </div>
         <PermissionGuard permission={PERMISSION_COURSE_CREATE}>
           <Link className="button button--primary" to="/admin/courses/new">

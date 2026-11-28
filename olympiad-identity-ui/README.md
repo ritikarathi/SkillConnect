@@ -1,7 +1,8 @@
-# Olympiad Learning Academy - Frontend
+# SkillConnect Frontend
 
-React + TypeScript frontend for the **Olympiad Learning Academy**. It talks to
-the three existing Spring Boot services of the academy:
+React + TypeScript frontend for **SkillConnect**. Students browse published
+training courses, search the catalogue, and enroll. Administrators use the
+separate protected course management panel.
 
 | Service | Base URL | Responsibility |
 | --- | --- | --- |
@@ -10,10 +11,15 @@ the three existing Spring Boot services of the academy:
 | Student Service | `http://localhost:8082` | student profile, course catalogue, enrollments |
 | API Gateway | `http://localhost:8088` | routes the services by their API path |
 
-No backend endpoint, DTO, role, token format, database object or migration was
-changed or invented. Every request the frontend sends was read out of the
-backend source code; the verified contract is documented in
-[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+In local development, Vite proxies API calls through `/__api/identity`,
+`/__api/course`, and `/__api/student`; this avoids browser CORS errors without
+changing backend code. Catalogue search matches partial subject names across
+the fetched published courses, including “maths” for “Mathematics”. Draft
+courses remain hidden from students until an administrator publishes them.
+
+See the [project README](../README.md) for service setup, ports, database
+configuration, and local admin account details. The API contracts are
+documented in [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 ---
 
@@ -30,7 +36,7 @@ backend source code; the verified contract is documented in
 ## 2. Getting started
 
 ```bash
-cd D:\ws\olympiad-identity-ui
+cd olympiad-identity-ui
 npm install
 copy .env.example .env.local     # Windows PowerShell
 npm run dev
@@ -73,7 +79,7 @@ VITE_USE_API_GATEWAY=false
 
 ### Gateway mode
 
-The API Gateway (`D:\ws\api-gateway`) runs on port 8088 and routes the
+The API Gateway project is in `../api-gateway`; it runs on port 8088 and routes
 services **by their API path**, without any prefix:
 
 | Gateway route | Target |
@@ -290,8 +296,9 @@ is shown as "not available", never as a made up statistic.
 * The **Course Service** view (`/admin/courses`) shows every status and
   offers the create, change and delete actions. It requires the authorities
   `COURSE_READ`, `COURSE_CREATE`, `COURSE_UPDATE` and `COURSE_DELETE`.
-* The search field narrows the courses of the current page; the backend only
-  filters by subject, so the subject filter is the one that is sent to it.
+* The catalogue loads up to 100 published courses and filters titles, codes,
+  subjects, and grades in the browser. Subject matching is partial, and
+  “maths” matches “Mathematics”.
 * The enroll action sends `POST /api/enrollments` with the course id only.
   The student identity comes from the token. A double click is prevented, the
   button shows a pending state and the response updates the card.
@@ -364,11 +371,11 @@ for the Course and the Student Service.
 
 ## 13. CORS
 
-The Identity Service carries a CORS configuration. The Course and the Student
-Service have to allow the origin of the frontend as well - otherwise the
-browser blocks the request before it reaches the backend. Details, the
-verified request/response matrix and the Vite dev proxy alternative:
-[`docs/CORS.md`](docs/CORS.md).
+Vite proxies local development requests to the three backend services, so the
+browser talks to one origin and does not require backend CORS configuration.
+Production hosting must provide a same-origin gateway or configure each
+service to allow the deployed frontend origin. See [`docs/CORS.md`](docs/CORS.md)
+for details.
 
 ## 14. Troubleshooting
 

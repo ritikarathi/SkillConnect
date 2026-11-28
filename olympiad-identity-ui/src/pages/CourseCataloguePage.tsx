@@ -13,6 +13,26 @@ import { useCatalog, useEnrolledCourseIds } from '../hooks/useCatalog'
 import type { CatalogCourse } from '../types/course'
 
 const PAGE_SIZE = 9
+const CATALOG_PAGE_SIZE = 100
+
+function matchesTerm(value: string | undefined, term: string): boolean {
+  if (!value) {
+    return false
+  }
+
+  const normalizedValue = value.trim().toLowerCase()
+  const normalizedTerm = term.trim().toLowerCase()
+  const alternatives =
+    normalizedTerm === 'maths'
+      ? ['maths', 'math', 'mathematics']
+      : normalizedTerm === 'math'
+        ? ['math', 'maths', 'mathematics']
+        : [normalizedTerm]
+
+  return alternatives.some((alternative) =>
+    normalizedValue.includes(alternative),
+  )
+}
 
 /**
  * The course catalogue of the Student Service.
@@ -31,23 +51,36 @@ export function CourseCataloguePage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
 
-  const { courses, totalElements, totalPages, loading, error, reload } =
-    useCatalog({ subject: appliedSubject, page, size: PAGE_SIZE })
+  const { courses, loading, error, reload } = useCatalog({
+    page: 0,
+    size: CATALOG_PAGE_SIZE,
+  })
 
   const { enrolledCourseIds, reload: reloadEnrollments, markEnrolled } =
     useEnrolledCourseIds()
 
-  const visibleCourses = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    if (!term) {
-      return courses
-    }
-    return courses.filter((course) =>
-      [course.title, course.code, course.subject, course.gradeLevel].some(
-        (value) => value?.toLowerCase().includes(term),
-      ),
-    )
-  }, [courses, search])
+  const filteredCourses = useMemo(() => {
+    const subjectTerm = appliedSubject.trim()
+    const searchTerm = search.trim()
+
+    return courses.filter((course) => {
+      const matchesSubject =
+        !subjectTerm || matchesTerm(course.subject, subjectTerm)
+      const matchesSearch =
+        !searchTerm ||
+        [course.title, course.code, course.subject, course.gradeLevel].some(
+          (value) => matchesTerm(value, searchTerm),
+        )
+
+      return matchesSubject && matchesSearch
+    })
+  }, [appliedSubject, courses, search])
+
+  const totalPages = Math.ceil(filteredCourses.length / PAGE_SIZE)
+  const visibleCourses = filteredCourses.slice(
+    page * PAGE_SIZE,
+    (page + 1) * PAGE_SIZE,
+  )
 
   const applyFilters = (event: React.FormEvent) => {
     event.preventDefault()
@@ -76,7 +109,7 @@ export function CourseCataloguePage() {
       <header className="page__header">
         <div>
           <p className="page__eyebrow">Course Catalogue</p>
-          <h1 className="page__title">Published courses</h1>
+          <h1 className="page__title">Explore training courses</h1>
         </div>
         <button
           className="button button--secondary"
@@ -92,9 +125,8 @@ export function CourseCataloguePage() {
       </header>
 
       <p className="card__hint">
-        The Student Service returns the courses the backend published. Courses
-        that are still a draft are not part of the catalogue and cannot be
-        enrolled in.
+        Browse available training courses and register for the ones that fit
+        your goals.
       </p>
 
       <section className="card" aria-labelledby="catalogue-filters-heading">
@@ -116,7 +148,8 @@ export function CourseCataloguePage() {
                 onChange={(event) => setSubject(event.target.value)}
               />
               <p className="form-field__hint">
-                Sent to the backend as the subject filter.
+                Matches part of a subject name. “maths” also matches
+                Mathematics.
               </p>
             </div>
 
@@ -130,11 +163,13 @@ export function CourseCataloguePage() {
                 type="search"
                 value={search}
                 placeholder="Title, code or grade"
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value)
+                  setPage(0)
+                }}
               />
               <p className="form-field__hint">
-                Narrows the courses of the current page. The backend only
-                filters by subject.
+                Searches course titles, codes, subjects, and grades.
               </p>
             </div>
           </div>
@@ -165,8 +200,8 @@ export function CourseCataloguePage() {
           <h2 className="card__title" id="catalogue-list-heading">
             {loading
               ? 'Loading courses…'
-              : `${totalElements} published course${
-                  totalElements === 1 ? '' : 's'
+              : `${filteredCourses.length} published course${
+                  filteredCourses.length === 1 ? '' : 's'
                 }`}
           </h2>
         </div>

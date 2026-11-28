@@ -26,6 +26,19 @@ const passwordSchema = z
   .min(8, 'Password must be at least 8 characters')
   .max(72, 'Password must be 72 characters or fewer')
 
+const loginEmailSchema = z
+  .string()
+  .trim()
+  .min(1, 'Email is required')
+  .refine(
+    (value) =>
+      (import.meta.env.DEV && value.toUpperCase() === 'ADMIN') ||
+      z.string().email().safeParse(value).success,
+    'Enter a valid email address',
+  )
+
+const loginPasswordSchema = z.string().min(1, 'Password is required')
+
 const nameSchema = (label: string) =>
   z
     .string()
@@ -34,8 +47,8 @@ const nameSchema = (label: string) =>
     .max(100, `${label} must be 100 characters or fewer`)
 
 export const loginSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
+  email: loginEmailSchema,
+  password: loginPasswordSchema,
 })
 
 export const registerSchema = z

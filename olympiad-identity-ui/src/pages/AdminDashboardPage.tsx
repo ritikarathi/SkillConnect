@@ -53,7 +53,7 @@ export function AdminDashboardPage() {
             Administration
           </Link>
           <Link className="button button--primary" to="/admin/courses">
-            Course Management
+            Admin Panel
           </Link>
         </div>
       </header>
@@ -118,8 +118,7 @@ export function AdminDashboardPage() {
                 Course management
               </Link>
               <span className="link-list__description">
-                Create, change and archive the courses of the Course Service.
-                Requires COURSE_CREATE, COURSE_UPDATE or COURSE_DELETE.
+                Add, update and view training courses for students.
               </span>
             </li>
             <li>

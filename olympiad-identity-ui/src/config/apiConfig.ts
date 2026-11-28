@@ -12,6 +12,7 @@ export interface ApiEnvironment {
   VITE_API_GATEWAY_URL?: string
   VITE_USE_API_GATEWAY?: string
   VITE_API_BASE_URL?: string
+  VITE_USE_DEV_PROXY?: string
   VITE_GATEWAY_IDENTITY_PATH?: string
   VITE_GATEWAY_COURSE_PATH?: string
   VITE_GATEWAY_STUDENT_PATH?: string
@@ -98,6 +99,7 @@ export function resolveApiConfiguration(
   )
 
   const legacyBaseUrl = normalizeBaseUrl(env.VITE_API_BASE_URL)
+  const useDevProxy = isEnabled(env.VITE_USE_DEV_PROXY)
 
   if (useGateway) {
     // GatewayRoutesConfig forwards the original /api/... path.
@@ -129,21 +131,21 @@ export function resolveApiConfiguration(
     identity: createEndpoint(
       normalizeBaseUrl(env.VITE_IDENTITY_API_URL) ||
         legacyBaseUrl ||
-        'http://localhost:8080',
+        (useDevProxy ? '/__api/identity' : 'http://localhost:8080'),
       '',
       API_PATH.identity,
     ),
     course: createEndpoint(
       normalizeBaseUrl(env.VITE_COURSE_API_URL) ||
         legacyBaseUrl ||
-        'http://localhost:8081',
+        (useDevProxy ? '/__api/course' : 'http://localhost:8081'),
       '',
       API_PATH.course,
     ),
     student: createEndpoint(
       normalizeBaseUrl(env.VITE_STUDENT_API_URL) ||
         legacyBaseUrl ||
-        'http://localhost:8082',
+        (useDevProxy ? '/__api/student' : 'http://localhost:8082'),
       '',
       API_PATH.student,
     ),
@@ -157,6 +159,7 @@ const env: ApiEnvironment = {
   VITE_API_GATEWAY_URL: import.meta.env.VITE_API_GATEWAY_URL,
   VITE_USE_API_GATEWAY: import.meta.env.VITE_USE_API_GATEWAY,
   VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
+  VITE_USE_DEV_PROXY: import.meta.env.DEV ? 'true' : undefined,
   VITE_GATEWAY_IDENTITY_PATH: import.meta.env.VITE_GATEWAY_IDENTITY_PATH,
   VITE_GATEWAY_COURSE_PATH: import.meta.env.VITE_GATEWAY_COURSE_PATH,
   VITE_GATEWAY_STUDENT_PATH: import.meta.env.VITE_GATEWAY_STUDENT_PATH,
