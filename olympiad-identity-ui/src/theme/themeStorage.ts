@@ -4,7 +4,7 @@ import {
   type ThemePreference,
 } from './ThemeContext'
 
-/** Reads the stored preference, falls back to "system". */
+/** Reads the stored preference, falls back to "light". */
 export function readStoredPreference(): ThemePreference {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
@@ -12,9 +12,9 @@ export function readStoredPreference(): ThemePreference {
       return stored
     }
   } catch {
-    // Storage can be unavailable, the system preference is used instead.
+    // Storage can be unavailable, the light theme is used instead.
   }
-  return 'system'
+  return 'light'
 }
 
 /** The theme the operating system asks for. */
