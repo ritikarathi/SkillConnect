@@ -170,13 +170,10 @@ export function StudentProfilePage() {
           description={
             <>
               <p>
-                The Student Service has no profile for your account yet. Create
-                one to complete your registration - the profile is linked to
-                your identity by the backend, not by the form.
+                You have not created your student profile yet. Create it to finish setting up your account.
               </p>
               <p>
-                A profile can only be created once. A second attempt is
-                rejected by the backend with HTTP 409.
+                You only need to do this once.
               </p>
             </>
           }
@@ -252,7 +249,7 @@ export function StudentProfilePage() {
 
       {saved ? (
         <Alert variant="success" title="Profile saved">
-          Your student profile was saved and reloaded from the Student Service.
+          Your student profile was saved.
         </Alert>
       ) : null}
 
@@ -320,9 +317,7 @@ export function StudentProfilePage() {
           </div>
         </dl>
         <p className="card__hint">
-          These fields are managed by the backend. The identity of the profile
-          comes from the validated token, so it can neither be read from nor
-          written by the browser.
+          These details are managed by the system and cannot be changed here.
         </p>
       </section>
     </div>

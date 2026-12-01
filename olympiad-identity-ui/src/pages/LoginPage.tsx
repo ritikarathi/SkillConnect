@@ -87,7 +87,7 @@ export function LoginPage() {
       <header className="auth-card__header">
         <h2 className="auth-card__title">Sign in</h2>
         <p className="auth-card__subtitle">
-          Use the email address registered with the Identity Service.
+          Sign in with your email address and password.
         </p>
       </header>
 

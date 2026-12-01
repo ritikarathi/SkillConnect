@@ -9,13 +9,13 @@ import { dashboardRouteForRoles } from '../config/navigation'
 
 const ROLE_DESCRIPTIONS: Record<string, string> = {
   ADMIN:
-    'Administrator. Management endpoints additionally require backend permissions such as USER_READ, USER_CREATE, USER_UPDATE, USER_DELETE, ROLE_ASSIGN or PERMISSION_MANAGE.',
+    'Administrator. You can manage courses and users.',
   TEACHER:
-    'Teaching staff. The Identity Service decides which resources a teacher role may reach through the permissions assigned to the role.',
+    'Teaching staff.',
   STUDENT:
-    'Learner. The Identity Service decides which resources a student role may reach through the permissions assigned to the role.',
+    'Student. Browse courses and enroll in the ones you like.',
   PARENT:
-    'Parent. The Identity Service does not seed this role yet, so the backend cannot offer any parent specific data.',
+    'Parent.',
 }
 
 /**
@@ -59,8 +59,7 @@ function AccountOverview() {
       </header>
 
       <Alert variant="info" title="No dashboard for this account">
-        The Identity Service did not assign a role that has its own dashboard to
-        this account. The pages of the academy are listed in the navigation.
+        There is no dashboard for this account yet. Use the navigation to browse the pages.
       </Alert>
 
       <div className="card-grid">
@@ -95,7 +94,7 @@ function AccountOverview() {
           </h2>
           {roles.length === 0 ? (
             <p className="card__text">
-              The Identity Service did not assign a role to this account.
+              No role has been assigned to this account.
             </p>
           ) : (
             <ul className="role-list">
@@ -104,7 +103,7 @@ function AccountOverview() {
                   <span className="badge">{normalizeRole(role)}</span>
                   <p className="role-list__description">
                     {ROLE_DESCRIPTIONS[normalizeRole(role)] ??
-                      'Role assigned by the Identity Service.'}
+                      'Role assigned to your account.'}
                   </p>
                 </li>
               ))}

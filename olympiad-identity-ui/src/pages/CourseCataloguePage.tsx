@@ -222,8 +222,7 @@ export function CourseCataloguePage() {
             description={
               <>
                 <p>
-                  The Student Service returned no published course for this
-                  selection.
+                  No published course was found for this selection.
                 </p>
                 {appliedSubject || search ? (
                   <p>Try to reset the filter to see every published course.</p>

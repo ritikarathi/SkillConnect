@@ -29,12 +29,12 @@ export function AdminDashboardPage() {
   const usersResource = useAsyncResource<AdminUserResponse[]>(
     usersLoader,
     'users',
-    'The number of users could not be loaded from the Identity Service.',
+    'The number of users could not be loaded.',
   )
   const catalogResource = useAsyncResource<CatalogPage>(
     catalogLoader,
     'catalogue',
-    'The number of courses could not be loaded from the Student Service.',
+    'The number of courses could not be loaded.',
   )
 
   const displayName = user
@@ -66,7 +66,7 @@ export function AdminDashboardPage() {
               ? '—'
               : (usersResource.data?.length ?? '—')
           }
-          hint="Accounts of the Identity Service"
+          hint="Registered accounts"
         />
         <StatCard
           label="Published courses"
@@ -80,14 +80,13 @@ export function AdminDashboardPage() {
         <StatCard
           label="Your roles"
           value={roles.length > 0 ? roles.join(', ') : '—'}
-          hint="Reported by GET /api/auth/me"
+          hint="Roles of your account"
         />
       </section>
 
       {usersResource.error ? (
         <Alert variant="warning" title="Not available">
-          {usersResource.error} The Identity Service did not grant the
-          permission USER_READ, so the number of users is not available.
+          The number of users is not available for your account.
         </Alert>
       ) : null}
 
@@ -108,9 +107,7 @@ export function AdminDashboardPage() {
                 Users, roles and permissions
               </Link>
               <span className="link-list__description">
-                The admin endpoints of the Identity Service. Every panel needs
-                the matching permission, for example USER_READ or
-                PERMISSION_MANAGE.
+                Manage user accounts, roles and permissions.
               </span>
             </li>
             <li>
@@ -137,9 +134,7 @@ export function AdminDashboardPage() {
             Session
           </h2>
           <p className="card__text">
-            The Identity Service issues a stateless bearer token that is kept in
-            this browser tab. There is no refresh and no revocation endpoint, so
-            the token stays valid until it expires.
+            You stay signed in on this browser tab until your session expires. Sign in again if you are asked to.
           </p>
           <p className="card__hint">
             Permissions of your account are listed on the{' '}

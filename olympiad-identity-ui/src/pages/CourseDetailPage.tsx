@@ -5,7 +5,6 @@ import { Alert } from '../components/Alert'
 import { useAuth } from '../auth/useAuth'
 import {
   PERMISSION_COURSE_DELETE,
-  PERMISSION_COURSE_READ,
   PERMISSION_COURSE_UPDATE,
 } from '../auth/permissions'
 import { courseApi } from '../api/courseApi'
@@ -51,7 +50,7 @@ export function CourseDetailPage() {
         setError(
           caught instanceof ApiError
             ? caught.message
-            : 'The course could not be loaded from the Course Service.',
+            : 'The course could not be loaded.',
         )
         setLoading(false)
       })
@@ -88,7 +87,7 @@ export function CourseDetailPage() {
     <div className="page">
       <header className="page__header">
         <div>
-          <p className="page__eyebrow">Course Service</p>
+          <p className="page__eyebrow">Courses</p>
           <h1 className="page__title">
             {course ? course.title : 'Course'}
           </h1>
@@ -141,7 +140,7 @@ export function CourseDetailPage() {
         <Alert variant="warning" title="Delete this course?">
           <p>
             The course <strong>{course.title}</strong> ({course.code}) will be
-            removed from the Course Service. This cannot be undone.
+            deleted. This cannot be undone.
           </p>
           <div className="card__actions">
             <button
@@ -209,13 +208,6 @@ export function CourseDetailPage() {
               <dd>{new Date(course.updatedAt).toLocaleString()}</dd>
             </div>
           </dl>
-          <p className="card__hint">
-            The course list is read with the permission{' '}
-            <code>{PERMISSION_COURSE_READ}</code>, editing requires{' '}
-            <code>{PERMISSION_COURSE_UPDATE}</code> and deleting requires{' '}
-            <code>{PERMISSION_COURSE_DELETE}</code>. The Course Service checks
-            every one of them again on the server.
-          </p>
         </section>
       ) : null}
     </div>
