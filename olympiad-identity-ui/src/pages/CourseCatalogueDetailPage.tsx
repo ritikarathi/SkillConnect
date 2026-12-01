@@ -27,7 +27,7 @@ export function CourseCatalogueDetailPage() {
   const resource = useAsyncResource<CatalogCourse>(
     loader,
     id,
-    'The course could not be loaded from the Student Service.',
+    'The course could not be loaded.',
   )
 
   const { enrolledCourseIds, markEnrolled } = useEnrolledCourseIds()
@@ -121,9 +121,7 @@ export function CourseCatalogueDetailPage() {
               ) : course.status === 'PUBLISHED' ? (
                 <>
                   <p className="card__text">
-                    Enrol in this course to add it to your learning plan. The
-                    Student Service records the enrollment for your account and
-                    checks that the course is open for enrollment.
+                    Enroll in this course to add it to your learning plan.
                   </p>
                   <EnrollButton
                     courseId={course.id}
@@ -132,8 +130,7 @@ export function CourseCatalogueDetailPage() {
                 </>
               ) : (
                 <Alert variant="info" title="Not open for enrollment">
-                  This course is not published, so the backend does not accept
-                  an enrollment for it.
+                  This course is not published yet, so you cannot enroll in it.
                 </Alert>
               )}
             </section>

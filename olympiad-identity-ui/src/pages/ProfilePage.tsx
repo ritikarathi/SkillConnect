@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Alert } from '../components/Alert'
-import { AccessCheckPanel } from '../components/AccessCheckPanel'
 import { useAuth } from '../auth/useAuth'
 import { normalizeRole } from '../auth/roles'
 import { splitAuthorities } from '../auth/permissions'
@@ -103,12 +102,6 @@ export function ProfilePage() {
             ))}
           </ul>
         )}
-        <p className="card__hint">
-          The Identity Service exposes roles on the current-user endpoint. The
-          permissions that are mapped to those roles are read from{' '}
-          <code>GET /api/auth/permissions</code> and are listed below. The
-          profile does not contain the account status.
-        </p>
         {authorityRoles.length > 0 ? (
           <p className="card__hint">
             Roles reported as authorities:{' '}
@@ -144,12 +137,9 @@ export function ProfilePage() {
           </ul>
         )}
         <p className="card__hint">
-          The permissions decide which course actions the interface offers.
-          The Course Service authorizes every request on the server as well.
+          These permissions decide what you can do on the site.
         </p>
       </section>
-
-      <AccessCheckPanel />
     </div>
   )
 }

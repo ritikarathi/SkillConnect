@@ -80,7 +80,7 @@
 /* Course catalogue */
 .course-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -105,6 +105,7 @@
   flex-direction: column;
   gap: var(--space-2);
   height: 100%;
+  min-width: 0;
 }
 
 .course-card__header {
@@ -128,6 +129,7 @@
   color: var(--color-heading);
   text-decoration: none;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 a.course-card__title:hover {
@@ -143,6 +145,7 @@ a.course-card__title:hover {
   line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .course-card__meta {

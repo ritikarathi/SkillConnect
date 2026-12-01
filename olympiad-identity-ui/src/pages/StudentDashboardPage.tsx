@@ -34,12 +34,12 @@ export function StudentDashboardPage() {
   const enrollmentsResource = useAsyncResource<Enrollment[]>(
     enrollmentLoader,
     'mine',
-    'Your enrollments could not be loaded from the Student Service.',
+    'Your enrollments could not be loaded.',
   )
   const catalogResource = useAsyncResource<CatalogPage>(
     catalogLoader,
     'catalogue',
-    'The course catalogue could not be loaded from the Student Service.',
+    'The course catalogue could not be loaded.',
   )
 
   const enrollments = useMemo(
@@ -102,7 +102,7 @@ export function StudentDashboardPage() {
           value={
             enrollmentsResource.loading ? '—' : activeEnrollments.length
           }
-          hint="Active enrollments of the Student Service"
+          hint="Courses you are enrolled in"
         />
         <StatCard
           label="Published courses"
@@ -137,7 +137,7 @@ export function StudentDashboardPage() {
           {profileState.status === 'missing' ? (
             <EmptyState
               title="No student profile yet"
-              description="The Student Service has no profile for your account. Create one to complete your registration."
+              description="You have not created your student profile yet. Create it to complete your registration."
               action={
                 <Link className="button button--primary" to="/student/profile">
                   Create your profile

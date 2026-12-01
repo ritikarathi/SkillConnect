@@ -35,7 +35,7 @@ function toLoadState<T extends readonly unknown[]>(
   }
   return {
     status: 'error',
-    message: 'The Identity Service could not be reached.',
+    message: 'The service could not be reached. Please try again.',
   }
 }
 
@@ -101,13 +101,6 @@ export function AdminPage() {
           Reload
         </button>
       </header>
-
-      <Alert variant="info" title="Server-side authorization">
-        These panels call the protected admin endpoints of the Identity Service.
-        Hiding a link in the navigation is a usability feature only - the
-        backend rejects every request that the signed-in account is not
-        allowed to perform.
-      </Alert>
 
       <section className="card" aria-labelledby="admin-users-heading">
         <h2 className="card__title" id="admin-users-heading">
@@ -224,8 +217,7 @@ function ResourceBlock<T extends readonly unknown[]>({
   if (state.status === 'forbidden') {
     return (
       <Alert variant="error" title="Access denied">
-        {state.message} This account is signed in, but the Identity Service did
-        not grant the permission that this endpoint requires.
+        You do not have permission to view this section.
       </Alert>
     )
   }

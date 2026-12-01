@@ -42,9 +42,9 @@ export function BrandLogo({
             y2="46"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#277A66" />
-            <stop offset="0.55" stopColor="#388C76" />
-            <stop offset="1" stopColor="#73A66F" />
+            <stop stopColor="#2B44B8" />
+            <stop offset="0.55" stopColor="#3A56D4" />
+            <stop offset="1" stopColor="#7C93F2" />
           </linearGradient>
         </defs>
 

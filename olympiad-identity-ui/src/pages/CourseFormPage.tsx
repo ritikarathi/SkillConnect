@@ -65,7 +65,7 @@ export function CourseFormPage({ mode }: { mode: 'create' | 'edit' }) {
         setLoadError(
           error instanceof ApiError
             ? error.message
-            : 'The course could not be loaded from the Course Service.',
+            : 'The course could not be loaded.',
         )
       })
       .finally(() => {
@@ -124,7 +124,7 @@ export function CourseFormPage({ mode }: { mode: 'create' | 'edit' }) {
     <div className="page">
       <header className="page__header">
         <div>
-          <p className="page__eyebrow">Course Service</p>
+          <p className="page__eyebrow">Courses</p>
           <h1 className="page__title">
             {isEdit ? 'Edit course' : 'New course'}
           </h1>
@@ -162,8 +162,7 @@ export function CourseFormPage({ mode }: { mode: 'create' | 'edit' }) {
             {isEdit ? 'Change the course' : 'Course details'}
           </h2>
           <p className="card__text">
-            The Course Service validates the same fields and rejects the
-            request with HTTP 400 when one of them is missing.
+            Fill in all the required fields, then save.
           </p>
 
           <form className="form" onSubmit={onSubmit} noValidate>

@@ -54,7 +54,7 @@ export function CoursesPage() {
     <div className="page">
       <header className="page__header">
         <div>
-          <p className="page__eyebrow">Course Service</p>
+          <p className="page__eyebrow">Courses</p>
           <h1 className="page__title">Courses</h1>
         </div>
         {canCreate ? (
@@ -147,14 +147,13 @@ export function CoursesPage() {
 
         {loading ? (
           <p className="card__text" role="status">
-            Requesting the course list from the Course Service…
+            Loading courses…
           </p>
         ) : null}
 
         {!loading && !error && courses.length === 0 ? (
           <p className="card__text">
-            No course matches the current filter. The Course Service returned an
-            empty list.
+            No course matches the current filter.
           </p>
         ) : null}
 
@@ -162,7 +161,7 @@ export function CoursesPage() {
           <div className="table-wrapper">
             <table className="table">
               <caption className="sr-only">
-                Courses available in the Course Service
+                Courses
               </caption>
               <thead>
                 <tr>
@@ -247,9 +246,7 @@ export function CoursesPage() {
 
         {!canRead ? (
           <p className="card__hint">
-            The Course Service did not report the permission{' '}
-            <code>{PERMISSION_COURSE_READ}</code> for this account, so the
-            course list is not available.
+            You do not have permission to view the course list.
           </p>
         ) : null}
       </section>

@@ -86,7 +86,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       headline="Find your next skill and start learning today."
-      description="New accounts are created with the student role assigned by the Identity Service."
+      description="New accounts are created as student accounts."
     >
       <header className="auth-card__header">
         <h2 className="auth-card__title">Create your account</h2>
