@@ -19,6 +19,9 @@ spring:
 
   flyway:
     enabled: true
+    placeholders:
+      # BCrypt hash for the seeded ADMIN account; empty = do not create it.
+      admin_password_hash: ${ADMIN_PASSWORD_HASH:}
 
   
 

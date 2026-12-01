@@ -1,0 +1,93 @@
+# SkillConnect production-style deployment (single server).
+# Usage:  cp .env.example .env   (edit it)   then   docker compose up -d --build
+name: skillconnect
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: olympiad_identity
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d olympiad_identity"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  identity:
+    build: ./identity-service
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/olympiad_identity
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${FRONTEND_ORIGIN}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB: INFO
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_ORM_JPA: INFO
+
+  course:
+    build: ./course-service
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      identity: { condition: service_started }
+    environment:
+      COURSE_DATABASE_URL: jdbc:postgresql://postgres:5432/olympiad_course
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      IDENTITY_SERVICE_URL: http://identity:8080
+      CORS_ALLOWED_ORIGINS: ${FRONTEND_ORIGIN}
+
+  student:
+    build: ./student-service
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      course: { condition: service_started }
+    environment:
+      STUDENT_DATABASE_URL: jdbc:postgresql://postgres:5432/student_db
+      STUDENT_DATABASE_USERNAME: ${POSTGRES_USER}
+      STUDENT_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET_B64: ${JWT_SECRET}
+      COURSE_SERVICE_BASE_URL: http://course:8081
+      SPRING_JPA_SHOW_SQL: "false"
+
+  # Public entry points for the three APIs (adds CORS, see deploy/api-proxy.conf.template)
+  api-proxy:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [identity, course, student]
+    environment:
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN}
+    volumes:
+      - ./deploy/api-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+      - "8082:8082"
+
+  web:
+    build:
+      context: ./olympiad-identity-ui
+      args:
+        VITE_IDENTITY_API_URL: http://${PUBLIC_HOST}:8080
+        VITE_COURSE_API_URL: http://${PUBLIC_HOST}:8081
+        VITE_STUDENT_API_URL: http://${PUBLIC_HOST}:8082
+    restart: unless-stopped
+    ports:
+      - "80:80"
+
+volumes:
+  pgdata:
