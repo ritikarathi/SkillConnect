@@ -38,7 +38,7 @@ public class SecurityConfig {
 
         http
             // CORS is handled centrally by the API Gateway.
-            .cors(AbstractHttpConfigurer::disable)
+            .cors(org.springframework.security.config.Customizer.withDefaults())
 
             .csrf(AbstractHttpConfigurer::disable)
 
