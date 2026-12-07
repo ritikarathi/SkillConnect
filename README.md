@@ -110,13 +110,7 @@ The frontend can also use service URLs from an untracked `.env.local` file. See 
 - **Administrators:** Sign in with an account assigned the `ADMIN` role, then open `/admin/courses` to view, add, update, or delete courses. The admin dashboard is `/admin/dashboard`.
 - **Publishing:** Draft courses are hidden from the student catalogue. Change a course status to `PUBLISHED` in the Admin Panel to make it available for enrollment.
 
-The current local development database contains a demo administrator:
-
-| Username | Password | Internal email |
-| --- | --- | --- |
-| `ADMIN` | `1234` | `admin@skillconnect.local` |
-
-This shortcut is development-only and is not created by fresh database migrations. Do not reuse these credentials outside the local demo. Fresh databases need an admin account and role permissions configured in Identity Service.
+A local development database may contain a demo administrator account. It is development-only and is not created by fresh database migrations. Never reuse its credentials outside local development. Fresh databases need an admin account and role permissions configured in Identity Service.
 
 ## API overview
 
