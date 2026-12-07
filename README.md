@@ -9,6 +9,12 @@ SkillConnect is an online training platform. Students can browse published cours
 - Admin panel for viewing and managing courses, with access controlled by Identity Service roles and permissions.
 - Spring Boot services for identity, courses, student profiles/enrollments, and learning content.
 
+## Live demo
+
+- Website: https://skillconnect-bm7i.onrender.com
+- Register a new account to try the student flow. New accounts are student accounts. Administrator access is not shared publicly.
+- The site runs on free hosting. If it has been idle, the first load can take one to two minutes while the services wake up.
+
 ## Services
 
 | App or service | Local address | Purpose |
@@ -135,6 +141,27 @@ Run these from `olympiad-identity-ui`:
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run the Vitest suite |
+
+## Deployment (Render and Aiven)
+
+The live site runs on free tiers: the React app as a Render Static Site, each Spring Boot service as a Render Web Service built from its Dockerfile, and PostgreSQL on Aiven. For a single-server setup with Docker Compose, see `DEPLOYMENT.md`.
+
+1. **Database (Aiven):** create a free PostgreSQL service and three databases: `olympiad_identity`, `olympiad_course` and `student_db`. Use `?sslmode=require` at the end of each JDBC URL.
+2. **Backend services (Render):** create one Web Service per backend (Docker, root directory = the service folder, health check path left empty). Set `PORT` (8080 identity, 8081 course, 8082 student) and `SERVER_ADDRESS=0.0.0.0` so Render detects the port.
+3. **Environment variables (names only):**
+   - Identity: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD_HASH`, `CORS_ALLOWED_ORIGINS`
+   - Course: `COURSE_DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `IDENTITY_SERVICE_URL`, `CORS_ALLOWED_ORIGINS`
+   - Student: `STUDENT_DATABASE_URL`, `STUDENT_DATABASE_USERNAME`, `STUDENT_DB_PASSWORD`, `JWT_SECRET_B64`, `COURSE_SERVICE_BASE_URL`, `CORS_ALLOWED_ORIGINS`
+   - All three: `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=3` (the Aiven free plan allows about 20 connections) and `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC -Xmx300m`
+   - The same JWT secret value is used by all three services.
+4. **Frontend (Render Static Site):** root directory `olympiad-identity-ui`, build command `npm ci && npx vite build`, publish directory `dist`. Set `VITE_IDENTITY_API_URL`, `VITE_COURSE_API_URL` and `VITE_STUDENT_API_URL` to the three service URLs (no port, no trailing slash). Add a rewrite rule from `/*` to `/index.html`.
+5. **CORS:** set `CORS_ALLOWED_ORIGINS` on all three backends to the website address (no trailing slash). Several origins can be given as a comma separated list.
+
+Notes:
+
+- After pushing changes, redeploy the affected service from the Render dashboard (Manual Deploy).
+- The Render build skips the TypeScript type check because of existing type errors in `src/api/contentApi.ts`. The content service is not part of this deployment.
+- Free Render services sleep after about 15 minutes without traffic, and the Aiven free database can power off when idle.
 
 ## Troubleshooting
 
